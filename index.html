@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>接受幸福的勇气 · 幸福咖啡馆 | 岸见一郎</title>
+<meta name="description" content="把岸见一郎《接受幸福的勇气》变成一家可玩的幸福咖啡馆：六款特调、幸福蛋糕、订单生成器、口味测试。" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode:'class',
+  theme:{ extend:{
+    fontFamily:{
+      menu:['"Caveat"','cursive'],
+      brush:['"Ma Shan Zheng"','cursive'],
+      fun:['"ZCOOL KuaiLe"','sans-serif'],
+      serif:['"Noto Serif SC"','serif'],
+    },
+    colors:{
+      ink:'#2b2418', cream:'#fff8ec',
+      latte:'#caa472', cocoa:'#8a5a3b', sage:'#9fc29a', peach:'#ffb89f', mauve:'#c79ec9', honey:'#ffd17a',
+    },
+    boxShadow:{ pop:'0 10px 0 -2px rgba(0,0,0,.15), 0 18px 40px -12px rgba(0,0,0,.25)' },
+    animation:{
+      floaty:'floaty 6s ease-in-out infinite',
+      wiggle:'wiggle .5s ease-in-out infinite',
+      popin:'popin .45s cubic-bezier(.2,.9,.3,1.4) both',
+      shine:'shine 8s linear infinite',
+      steam:'steam 3s ease-in-out infinite',
+    },
+    keyframes:{
+      floaty:{'0%,100%':{transform:'translateY(0)'},'50%':{transform:'translateY(-10px)'}},
+      wiggle:{'0%,100%':{transform:'rotate(-3deg)'},'50%':{transform:'rotate(3deg)'}},
+      popin:{'0%':{transform:'scale(.6)',opacity:0},'100%':{transform:'scale(1)',opacity:1}},
+      shine:{'0%':{backgroundPosition:'0% 50%'},'100%':{backgroundPosition:'200% 50%'}},
+      steam:{'0%':{transform:'translateY(0) scale(1)',opacity:.7},'100%':{transform:'translateY(-30px) scale(1.5)',opacity:0}},
+    }
+  }}
+}
+</script>
+<style>
+  body{
+    font-family:"ZCOOL KuaiLe","Noto Serif SC",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%,#f3deb7 0,transparent 60%),
+      radial-gradient(900px 500px at 110% 10%,#e7d3c0 0,transparent 60%),
+      radial-gradient(700px 400px at 50% 110%,#d6e9d0 0,transparent 60%),
+      #fff8ec;
+    color:#2b2418;
+  }
+  html.dark body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%,#4a3520 0,transparent 60%),
+      radial-gradient(900px 500px at 110% 10%,#5a2f55 0,transparent 60%),
+      radial-gradient(700px 400px at 50% 110%,#1f4a3e 0,transparent 60%),
+      #1b1410;
+    color:#f5e9d6;
+  }
+  .grain::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+    background-image:radial-gradient(rgba(0,0,0,.06) 1px,transparent 1px),radial-gradient(rgba(0,0,0,.04) 1px,transparent 1px);
+    background-size:24px 24px,17px 17px;background-position:0 0,8px 8px;}
+  html.dark .grain::before{background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px);}
+
+  .flip{perspective:1200px}
+  .flip-inner{transition:transform .8s;transform-style:preserve-3d;position:relative}
+  .flip:hover .flip-inner,.flip.is-flipped .flip-inner{transform:rotateY(180deg)}
+  .flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .flip-back{transform:rotateY(180deg);position:absolute;inset:0}
+
+  .btn-pop{transition:transform .15s ease,box-shadow .15s ease;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  .btn-pop:hover{transform:translateY(-2px) rotate(-1deg)}
+  .btn-pop:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+
+  .term{position:relative;cursor:help;border-bottom:2px dotted currentColor}
+  .term .tip{position:absolute;left:50%;bottom:130%;transform:translateX(-50%) scale(.9);transform-origin:bottom center;
+    background:#2b2418;color:#fff8ec;padding:.55rem .8rem;border-radius:.75rem;width:max-content;max-width:280px;
+    font-size:.8rem;line-height:1.4;opacity:0;pointer-events:none;transition:all .2s;z-index:50;
+    box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .term .tip::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#2b2418}
+  .term:hover .tip{opacity:1;transform:translateX(-50%) scale(1)}
+  html.dark .term .tip{background:#fff8ec;color:#2b2418}
+  html.dark .term .tip::after{border-top-color:#fff8ec}
+
+  .nav-link.active{background:linear-gradient(135deg,#caa472,#9fc29a);color:#fff !important;box-shadow:0 6px 18px rgba(202,164,114,.4)}
+
+  .shimmer{background:linear-gradient(90deg,#caa472,#9fc29a,#ffb89f,#c79ec9,#caa472);background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+
+  .glass{background:rgba(255,255,255,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.6)}
+  html.dark .glass{background:rgba(43,36,24,.78);border-color:rgba(255,255,255,.08);color:#f5e9d6}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:all .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .shake{animation:shake .35s}
+  aside::-webkit-scrollbar{width:6px}aside::-webkit-scrollbar-thumb{background:#caa472;border-radius:6px}
+  .choice{transition:all .2s}
+  .choice:hover{transform:translateY(-3px) scale(1.02)}
+
+  /* menu board */
+  .board{
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,.55)),
+      repeating-linear-gradient(45deg, transparent 0 8px, rgba(255,255,255,.04) 8px 9px);
+    color:#fff8ec; border-radius:18px; padding:24px;
+    border:6px solid #5b3924; box-shadow:0 20px 0 -10px rgba(0,0,0,.2), inset 0 0 60px rgba(0,0,0,.3);
+    font-family:"Caveat",cursive;
+  }
+  .menu-item{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed rgba(255,255,255,.2);padding:6px 0}
+  .menu-item .nm{font-size:1.4rem}
+  .menu-item .pr{font-size:1.05rem;opacity:.8}
+
+  /* coffee cup */
+  .cup{position:relative;width:120px;height:140px;margin:0 auto}
+  .cup-body{position:absolute;left:10px;right:10px;top:30px;bottom:0;background:linear-gradient(180deg,#fff,#eee);border:3px solid #2b2418;border-radius:6px 6px 50% 50% / 6px 6px 18% 18%;overflow:hidden}
+  .cup-fill{position:absolute;left:0;right:0;bottom:0;height:70%;background:linear-gradient(180deg,#8a5a3b,#5a3522)}
+  .cup-handle{position:absolute;right:-12px;top:50px;width:24px;height:34px;border:3px solid #2b2418;border-radius:0 16px 16px 0;border-left:0}
+  .steam{position:absolute;left:50%;top:0;width:6px;height:18px;background:#fff;border-radius:50%;filter:blur(2px);transform-origin:bottom;animation:steam 3s ease-in-out infinite}
+  .steam.s2{left:42%;animation-delay:.6s}
+  .steam.s3{left:58%;animation-delay:1.2s}
+
+  /* cake */
+  .cake{display:flex;flex-direction:column;align-items:center;gap:0}
+  .layer{height:36px;width:140px;border-radius:8px 8px 4px 4px;display:flex;align-items:center;justify-content:center;font-family:"ZCOOL KuaiLe";color:#2b2418;border:3px solid #2b2418;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+  .layer.l1{width:170px;background:#ffd17a}
+  .layer.l2{width:140px;background:#9fc29a}
+  .layer.l3{width:110px;background:#ffb89f}
+  .cherry{font-size:24px;margin-bottom:-4px}
+
+  /* receipt */
+  .receipt{
+    background:#fff8ec; color:#2b2418; border-radius:12px;
+    padding:18px; max-width:380px; margin:0 auto;
+    background-image: linear-gradient(180deg,transparent 0 28px,rgba(43,36,24,.08) 28px 30px);
+    background-size: 100% 30px; box-shadow:0 12px 30px rgba(0,0,0,.15);
+    font-family:"Caveat",cursive;
+    clip-path: polygon(0 0,100% 0,100% calc(100% - 12px),95% 100%,90% calc(100% - 12px),85% 100%,80% calc(100% - 12px),75% 100%,70% calc(100% - 12px),65% 100%,60% calc(100% - 12px),55% 100%,50% calc(100% - 12px),45% 100%,40% calc(100% - 12px),35% 100%,30% calc(100% - 12px),25% 100%,20% calc(100% - 12px),15% 100%,10% calc(100% - 12px),5% 100%,0 calc(100% - 12px));
+  }
+  html.dark .receipt{background:#3b2f1f;color:#f5e9d6}
+
+  .egg{position:fixed;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;
+    background:linear-gradient(135deg,#caa472,#9fc29a);color:#fff;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.2);z-index:60}
+  .egg:hover{animation:wiggle .6s ease-in-out infinite}
+</style>
+</head>
+<body class="grain relative">
+
+<header class="sticky top-0 z-40 backdrop-blur bg-white/70 dark:bg-ink/70 border-b border-black/5 dark:border-white/10">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+    <button id="menuBtn" class="md:hidden text-2xl"><i class="fa-solid fa-bars"></i></button>
+    <a href="#top" class="flex items-center gap-2">
+      <span class="text-3xl inline-block animate-floaty">☕</span>
+      <span class="font-fun text-xl md:text-2xl shimmer font-bold">幸福咖啡馆 · 营业中</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-1 ml-4 text-sm">
+      <a href="#overview" class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">菜单</a>
+      <a href="#refuse"   class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">为何拒收</a>
+      <a href="#cake"     class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">幸福蛋糕</a>
+      <a href="#ordinary" class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">平凡的勇气</a>
+      <a href="#now"      class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">现冲此刻</a>
+      <a href="#order"    class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">点单</a>
+      <a href="#test"     class="nav-link px-3 py-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">口味</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <button id="darkBtn" class="btn-pop bg-cocoa text-white font-bold px-3 py-1.5 rounded-full text-sm">
+        <i class="fa-solid fa-moon"></i><span class="ml-1 hidden sm:inline">夜场</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<aside class="hidden lg:flex flex-col gap-2 fixed top-28 left-4 z-30 max-h-[70vh] overflow-auto pr-2">
+  <a href="#overview" class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">① 菜单</a>
+  <a href="#refuse"   class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">② 为何拒收</a>
+  <a href="#signature"class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">③ 六款特调</a>
+  <a href="#cake"     class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">④ 幸福蛋糕</a>
+  <a href="#ordinary" class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">⑤ 平凡的勇气</a>
+  <a href="#now"      class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">⑥ 现冲此刻</a>
+  <a href="#order"    class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">⑦ 点单</a>
+  <a href="#test"     class="nav-link text-xs px-3 py-2 rounded-full bg-white/70 dark:bg-white/10 shadow">⑧ 口味测试</a>
+</aside>
+
+<div id="mobileMenu" class="md:hidden fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-black/40" onclick="toggleMenu(false)"></div>
+  <div class="absolute top-0 left-0 bottom-0 w-64 bg-cream dark:bg-ink p-5 shadow-2xl">
+    <div class="font-fun text-xl mb-4">☕ 章节传送门</div>
+    <div class="flex flex-col gap-2 text-sm" id="mNav"></div>
+  </div>
+</div>
+
+<main id="top" class="relative z-10 max-w-6xl mx-auto px-4 lg:pl-24 py-10">
+
+  <!-- HERO -->
+  <section class="reveal text-center pt-6 pb-12">
+    <div class="cup mb-4">
+      <div class="steam"></div><div class="steam s2"></div><div class="steam s3"></div>
+      <div class="cup-body"><div class="cup-fill"></div></div>
+      <div class="cup-handle"></div>
+    </div>
+    <h1 class="font-brush text-5xl md:text-7xl mt-2"><span class="shimmer">接 · 受 · 幸 · 福 · 的 · 勇 · 气</span></h1>
+    <p class="mt-3 text-lg md:text-xl">
+      岸见一郎：幸福是<b class="text-cocoa">已经在桌上了</b>，
+      <span class="term">问题不在它有没有来<span class="tip">阿德勒派认为：幸福并非"获得"，而是<b>"决定"</b>——你愿不愿意接住。</span></span>，
+      在于<b class="text-mauve">你敢不敢端起来</b>
+    </p>
+    <p class="mt-1 text-sm opacity-70">欢迎光临幸福咖啡馆，今日特调六款，敢点的都端走了</p>
+    <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
+      <a href="#overview" class="btn-pop bg-cocoa text-white font-bold px-5 py-3 rounded-2xl">📜 看菜单</a>
+      <a href="#order"    class="btn-pop bg-mauve text-white font-bold px-5 py-3 rounded-2xl">🧾 直接点单</a>
+      <button onclick="confettiBurst()" class="btn-pop bg-sage text-white font-bold px-5 py-3 rounded-2xl">🎉 撒花预热</button>
+    </div>
+  </section>
+
+  <!-- 一、菜单 -->
+  <section id="overview" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">📜</span>
+      <h2 class="font-fun text-3xl md:text-4xl">一、今日菜单</h2></div>
+
+    <div class="board">
+      <div class="text-center mb-3" style="font-size:2.2rem">☕ Happiness Café ☕</div>
+      <div class="text-center opacity-80 text-xl mb-4">— 岸见一郎 主理 · 阿德勒派出品 —</div>
+      <div class="grid md:grid-cols-2 gap-x-6">
+        <div class="menu-item"><span class="nm">归属 · 拿铁</span><span class="pr">+ 勇气</span></div>
+        <div class="menu-item"><span class="nm">信赖 · 摩卡</span><span class="pr">+ 一点冒险</span></div>
+        <div class="menu-item"><span class="nm">贡献 · 卡布奇诺</span><span class="pr">+ 不求回报</span></div>
+        <div class="menu-item"><span class="nm">平凡 · 美式</span><span class="pr">+ 接受自己</span></div>
+        <div class="menu-item"><span class="nm">此刻 · 手冲</span><span class="pr">+ 5 分钟专注</span></div>
+        <div class="menu-item"><span class="nm">爱 · 焦糖玛奇朵</span><span class="pr">+ 主动</span></div>
+      </div>
+      <div class="text-center mt-4 text-xl opacity-80">— 所有特调都<b>不要钱</b>，只要勇气 —</div>
+    </div>
+  </section>
+
+  <!-- 二、为何拒收 -->
+  <section id="refuse" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">🙅</span>
+      <h2 class="font-fun text-3xl md:text-4xl">二、为什么人会拒收幸福</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <p class="leading-relaxed">
+        岸见一郎反复观察到一个怪现象：很多人嘴上说要幸福，幸福真送到面前时，他们却<b>转头就跑</b>。
+        他列出三种典型"拒收理由"：
+      </p>
+      <div class="grid md:grid-cols-3 gap-4 mt-5">
+        <div class="rounded-2xl p-4 bg-peach/20 border border-peach/50">
+          <div class="font-fun text-lg">🛡️ 拒收 1</div>
+          <div class="font-fun text-xl mt-1">"我不配"</div>
+          <p class="text-sm opacity-80 mt-1">幸福一来就觉得"我没资格"——其实是怕<b>失去它</b>的痛比没拿到更大。</p>
+        </div>
+        <div class="rounded-2xl p-4 bg-mauve/20 border border-mauve/50">
+          <div class="font-fun text-lg">⚖️ 拒收 2</div>
+          <div class="font-fun text-xl mt-1">"我得先吃苦"</div>
+          <p class="text-sm opacity-80 mt-1">把幸福当成<b>"应得的奖品"</b>——所以拼命攒苦币，结果幸福永远到不了账。</p>
+        </div>
+        <div class="rounded-2xl p-4 bg-sage/20 border border-sage/50">
+          <div class="font-fun text-lg">🎭 拒收 3</div>
+          <div class="font-fun text-xl mt-1">"我得做'更好的我'"</div>
+          <p class="text-sm opacity-80 mt-1">总在等"理想自己"出现才接受幸福——但<b>理想自己永远晚一步</b>，幸福就此搁浅。</p>
+        </div>
+      </div>
+
+      <div class="mt-6 p-4 rounded-2xl bg-honey/20 border border-honey/40">
+        <div class="font-fun text-xl mb-2">🔎 自查：你最常用哪一句？</div>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <button class="choice btn-pop bg-peach text-ink text-sm px-3 py-2 rounded-xl" onclick="refuseFb(0)">A. 我不配</button>
+          <button class="choice btn-pop bg-mauve text-white text-sm px-3 py-2 rounded-xl" onclick="refuseFb(1)">B. 我得先吃苦</button>
+          <button class="choice btn-pop bg-sage text-ink text-sm px-3 py-2 rounded-xl" onclick="refuseFb(2)">C. 等更好的我</button>
+        </div>
+        <div id="refuseFb" class="hidden mt-3 text-sm rounded-xl p-3 bg-white/70 dark:bg-white/10"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三、六款特调 -->
+  <section id="signature" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">☕</span>
+      <h2 class="font-fun text-3xl md:text-4xl">三、六款幸福特调（翻杯看配方）</h2></div>
+    <div class="grid md:grid-cols-3 gap-5" id="drinks"></div>
+  </section>
+
+  <!-- 四、幸福蛋糕（共同体感觉） -->
+  <section id="cake" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">🍰</span>
+      <h2 class="font-fun text-3xl md:text-4xl">四、幸福三层蛋糕（共同体感觉）</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <p class="leading-relaxed">
+        阿德勒一句话定义幸福：<b>"幸福 = <span class="term">共同体感觉<span class="tip">Gemeinschaftsgefühl — 阿德勒派最核心的术语。</span></span>"</b>
+        岸见把它拆成三层蛋糕：
+      </p>
+      <div class="grid md:grid-cols-2 gap-6 mt-5 items-center">
+        <div class="cake">
+          <div class="cherry">🍒</div>
+          <div class="layer l3">🎁 贡献感</div>
+          <div class="layer l2">🤝 信赖感</div>
+          <div class="layer l1">🏠 归属感</div>
+        </div>
+        <ul class="space-y-3 text-sm">
+          <li class="rounded-xl p-3 bg-honey/20 border border-honey/40">
+            <b>🏠 第一层 · 归属感：</b> 我在某处"<b>被允许在那里</b>"。不是"被有用着"才在。
+          </li>
+          <li class="rounded-xl p-3 bg-sage/20 border border-sage/40">
+            <b>🤝 第二层 · 信赖感：</b> 我相信对方——<b>不是相信他不会背叛我</b>，是即使会，也愿意相信。
+          </li>
+          <li class="rounded-xl p-3 bg-peach/20 border border-peach/50">
+            <b>🎁 第三层 · 贡献感：</b> 我感觉"<b>我对他人/这个共同体有用</b>"。注意：是<b>感觉</b>，无需对方确认。
+          </li>
+        </ul>
+      </div>
+      <p class="mt-4 text-sm opacity-80">⚠️ <b>顺序不能颠倒。</b>没有归属的人，强行去"贡献"会变成自我牺牲。先确认你属于哪儿，再谈贡献。</p>
+    </div>
+  </section>
+
+  <!-- 五、平凡的勇气 -->
+  <section id="ordinary" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">🥛</span>
+      <h2 class="font-fun text-3xl md:text-4xl">五、甘于平凡的勇气</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <p class="leading-relaxed">
+        岸见一郎反复强调：很多人之所以不幸，是因为<b>"特别想成为特别的人"</b>。
+        阿德勒说：<b>普通 ≠ 平庸</b>。<br/>
+        敢于普通，才有空间体会"<b>每天能呼吸已经赚到</b>"这种朴素幸福。
+      </p>
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="rounded-2xl p-4 bg-peach/15 border border-peach/40">
+          <div class="font-fun text-lg">⛰️ 特别上等</div>
+          <p class="text-sm opacity-80 mt-1">"我必须比别人成功" → 拼命；幸福永远在山顶。</p>
+        </div>
+        <div class="rounded-2xl p-4 bg-mauve/15 border border-mauve/40">
+          <div class="font-fun text-lg">🕳️ 特别下等</div>
+          <p class="text-sm opacity-80 mt-1">"我是受害者、最惨的人" → 用悲剧获取注意，仍是<b>"特别"</b>的变种。</p>
+        </div>
+      </div>
+      <div class="rounded-2xl p-4 mt-4 bg-sage/15 border border-sage/40">
+        <div class="font-fun text-lg">✨ 出路：甘于普通</div>
+        <p class="text-sm opacity-80 mt-1">"我和大多数人一样会笑、会哭、会累。" 这不是放弃，是<b>把自己放回人群里</b>——也就把幸福放回了桌上。</p>
+      </div>
+
+      <!-- 白开水按钮 -->
+      <div class="text-center mt-6">
+        <button onclick="randomJoke('plainJoke')" class="btn-pop bg-honey text-ink font-bold px-5 py-2 rounded-xl">🥛 来一杯"白开水牌"段子</button>
+        <div id="plainJoke" class="hidden mt-3 inline-block text-sm rounded-xl p-3 bg-white/70 dark:bg-white/10 max-w-xl mx-auto text-left"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 六、现冲此刻 -->
+  <section id="now" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">⏱️</span>
+      <h2 class="font-fun text-3xl md:text-4xl">六、现冲此刻（不囤幸福）</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <p class="leading-relaxed">
+        幸福不能囤——你不能"为了 50 岁的幸福而拼命攒到 50 岁"。
+        阿德勒派的口令：<b>"幸福是现冲的，不喝就凉。"</b>
+      </p>
+
+      <div class="mt-5 grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl p-4 bg-peach/15 border border-peach/40">
+          <div class="font-fun text-lg">🥶 囤积型</div>
+          <p class="text-sm opacity-80 mt-1">"等买房 / 等升职 / 等孩子上大学 / 等退休…再开始幸福。"<br/>
+          → 等到的那天，发现自己<b>已经不会喝</b>了。</p>
+        </div>
+        <div class="rounded-2xl p-4 bg-sage/15 border border-sage/40">
+          <div class="font-fun text-lg">☕ 现冲型</div>
+          <p class="text-sm opacity-80 mt-1">"现在这杯咖啡是热的、我有时间坐 5 分钟、我能感受到。"<br/>
+          → 幸福每天都<b>到账</b>，不依赖未来。</p>
+        </div>
+      </div>
+
+      <div class="mt-5 p-4 rounded-2xl bg-honey/20 border border-honey/40 text-center">
+        <div class="font-fun text-lg mb-2">🌅 此刻幸福检测仪</div>
+        <p class="text-sm opacity-80">按一下按钮，看看你<b>现在</b>有什么可以"立刻接收"的小幸福。</p>
+        <button class="btn-pop bg-cocoa text-white text-sm px-5 py-2 rounded-xl mt-3" onclick="detectNow()">📡 立刻检测</button>
+        <div id="nowOut" class="hidden mt-3 text-sm rounded-xl p-3 bg-white/70 dark:bg-white/10 text-left"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 七、点单 -->
+  <section id="order" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">🧾</span>
+      <h2 class="font-fun text-3xl md:text-4xl">七、点一份你的「幸福订单」</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <p class="text-sm opacity-80 mb-3">选 3 种你愿意尝试的"特调"，生成你的订单（小票可截图）：</p>
+      <div class="grid md:grid-cols-3 gap-3" id="orderPick"></div>
+      <button class="btn-pop bg-cocoa text-white text-sm px-5 py-2 rounded-xl mt-4" onclick="genOrder()">🧾 出小票</button>
+      <div id="orderOut" class="hidden mt-5 flex justify-center"></div>
+    </div>
+  </section>
+
+  <!-- 八、测试 -->
+  <section id="test" class="reveal mb-20">
+    <div class="flex items-center gap-3 mb-6"><span class="text-3xl">🏅</span>
+      <h2 class="font-fun text-3xl md:text-4xl">八、你的幸福口味测试（5 题）</h2></div>
+    <div class="glass rounded-3xl p-6 shadow-pop">
+      <div class="flex items-center gap-4 mb-4">
+        <svg style="transform:rotate(-90deg)" width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="28" stroke="#eee" stroke-width="6" fill="none"/>
+          <circle id="ringFg" cx="32" cy="32" r="28" stroke="#caa472" stroke-width="6" fill="none"
+                  stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round"/>
+        </svg>
+        <div><div class="font-fun text-xl"><span id="qIdx">1</span> / 5</div>
+        <div class="text-sm opacity-70">测的是<b>你敢不敢接住</b>，不是<b>你想不想要</b></div></div>
+      </div>
+      <div id="quiz"></div>
+      <div id="quizResult" class="hidden mt-6 text-center">
+        <div class="text-6xl" id="rankEmoji">🥶</div>
+        <div class="font-fun text-3xl mt-2" id="rankTitle">冷咖啡型</div>
+        <p class="opacity-80 mt-1" id="rankDesc"></p>
+        <button class="btn-pop bg-cocoa text-white font-bold px-5 py-2 rounded-xl mt-4" onclick="restartQuiz()">🔁 再来一杯</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="reveal text-center text-xs opacity-60 py-10">
+    <p>本页趣味改编自 <b>岸见一郎《接受幸福的勇气》</b>。点一杯端起来，今天就喝完，明天再来 ☕</p>
+    <p class="mt-1">© 幸福咖啡馆 · made with ☕ + 🌻</p>
+  </footer>
+</main>
+
+<div class="egg" title="点我有惊喜" onclick="easterEgg()"><i class="fa-solid fa-mug-hot"></i></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ============== 数据 ============== */
+const DRINKS = [
+  { n:'归属 · 拿铁', icon:'🏠', color:'from-honey to-peach',
+    formula:'勇气 30ml + "我可以在这里"40ml + 不评分糖浆',
+    use:'今天对一个共同体（家/同事/朋友圈）说一句："谢谢你们让我在这里。"' },
+  { n:'信赖 · 摩卡', icon:'🤝', color:'from-sage to-cocoa',
+    formula:'冒险粉 30g + "即使被辜负也愿意相信"基底',
+    use:'今天给某人 1 件你本能不会托付的小事——再观察自己感受。' },
+  { n:'贡献 · 卡布奇诺', icon:'🎁', color:'from-peach to-mauve',
+    formula:'不求回报奶泡 + 自我满足感顶层',
+    use:'做 1 件对他人有用的小事，<b>不告诉任何人</b>。检查你的内心反应。' },
+  { n:'平凡 · 美式', icon:'🥛', color:'from-cocoa to-ink',
+    formula:'没有花哨配料 — 只有"我和大多数人一样"',
+    use:'今天承认 1 件你"也不怎么样"的事——比如不会做饭、爱睡懒觉。' },
+  { n:'此刻 · 手冲', icon:'⏱️', color:'from-mauve to-honey',
+    formula:'专注 5 分钟 + 不刷手机',
+    use:'倒一杯水，慢慢喝完。期间不看任何屏幕。结束后写下 1 个感受。' },
+  { n:'爱 · 焦糖玛奇朵', icon:'❤️', color:'from-peach to-cocoa',
+    formula:'主动 30ml + 不抢分主权奶油',
+    use:'阿德勒：爱是<b>共同创造</b>，不是<b>被爱</b>。今天主动给某人发一句具体的赞美。' },
+];
+
+const QUIZ = [
+  { q:'第 1 题：朋友突然说"我请你吃饭，谢谢你最近帮我"。',
+    options:[
+      {t:'"哎呀不用啦~"反复推', s:1, fb:'你在<b>拒收</b>。把幸福推回去 = 不给对方回馈你的机会。'},
+      {t:'"好啊，谢谢你想得到我"', s:3, fb:'端起来了。这就是"接受幸福的勇气"。'},
+      {t:'"那下次我请回去"', s:2, fb:'扯平思维：把幸福当成债务。'},
+    ]},
+  { q:'第 2 题：你升职/加薪了，发朋友圈前犹豫…',
+    options:[
+      {t:'怕被人嫉妒，不发了', s:1, fb:'你为了"不被讨厌"放弃了高兴。'},
+      {t:'低调发，配个"侥幸"', s:2, fb:'安全感优先。你还在拒收一半。'},
+      {t:'发，并感谢一路上帮你的人', s:3, fb:'端起来 + 贡献感同时启动。'},
+    ]},
+  { q:'第 3 题：恋爱对象很爱你，但你总觉得"他迟早会走"。',
+    options:[
+      {t:'保持距离，避免投入', s:1, fb:'囤幸福失败 — 你怕失去，干脆不要。'},
+      {t:'每天都全情投入，享受现在', s:3, fb:'现冲型咖啡，喝得不留。'},
+      {t:'反复求确认"你真的爱我吗"', s:1, fb:'你把"被爱"当成考试，永远在等分数。'},
+    ]},
+  { q:'第 4 题：周末你只是想躺着发呆。',
+    options:[
+      {t:'罪恶感涌上来，强迫自己学习', s:1, fb:'你拒收"无意义的小幸福"——但人类需要这个。'},
+      {t:'安心躺，体会"什么都不做"也是一种存在', s:3, fb:'你接住了普通生活的本味。'},
+      {t:'刷一整天手机', s:1, fb:'回避型，不是接受。'},
+    ]},
+  { q:'第 5 题：陌生人在地铁上对你笑了一下。',
+    options:[
+      {t:'警惕："他有什么目的？"', s:1, fb:'信赖账户余额低，你拒收"无来由的善意"。'},
+      {t:'自然回笑', s:3, fb:'你接住了这一小杯——这就是幸福的最小单位。'},
+      {t:'低头装看不见', s:2, fb:'保护自己，也错过一杯免费的。'},
+    ]},
+];
+
+const JOKES = {
+  plainJoke:[
+    '"特别"的代价：你必须时刻表现得不一样，连累了好好吃饭。<br/>"普通"的福利：今天晚饭好不好吃，你说了算。',
+    '"我必须成功" = 每天都在加班；"我可以普通" = 今天能 6 点下班。差别是 4 个小时的人生。',
+    '阿德勒的潜台词：你<b>不必是英雄</b>。能笑能哭能睡能起，已经赢了大多数还在装的人。',
+  ],
+};
+
+/* ============== 渲染 ============== */
+$('#mNav').innerHTML = ['overview/① 菜单','refuse/② 为何拒收','signature/③ 六款特调','cake/④ 幸福蛋糕','ordinary/⑤ 平凡的勇气','now/⑥ 现冲此刻','order/⑦ 点单','test/⑧ 口味测试']
+  .map(s=>{const[i,t]=s.split('/');return `<a class="nav-link px-3 py-2 rounded-lg bg-black/5 dark:bg-white/10" href="#${i}" onclick="toggleMenu(false)">${t}</a>`}).join('');
+
+/* drinks */
+$('#drinks').innerHTML = DRINKS.map(d=>`
+  <div class="flip h-56 cursor-pointer" onclick="this.classList.toggle('is-flipped')">
+    <div class="flip-inner h-full">
+      <div class="flip-face h-full rounded-2xl shadow-pop p-5 bg-gradient-to-br ${d.color} text-white flex flex-col justify-between">
+        <div class="text-4xl">${d.icon}</div>
+        <div><div class="font-fun text-2xl">${d.n}</div></div>
+        <div class="text-xs opacity-80">▶ 翻杯看配方</div>
+      </div>
+      <div class="flip-back rounded-2xl shadow-pop p-5 bg-white text-ink dark:bg-ink dark:text-cream flex flex-col justify-between">
+        <p class="text-sm leading-relaxed"><b>☕ 配方：</b>${d.formula}</p>
+        <p class="text-sm leading-relaxed"><b>📋 今日喝法：</b>${d.use}</p>
+      </div>
+    </div>
+  </div>
+`).join('');
+
+/* refuse */
+function refuseFb(i){
+  const msgs = [
+    '🛡️ 你常说<b>"我不配"</b>。换个翻译：你怕<b>"端起来后再失去"</b>比"从来没拿过"更痛。试着说："我配的——哪怕之后会失去。"',
+    '⚖️ 你常说<b>"我得先吃苦"</b>。但<b>幸福不是积分</b>。它是现冲的：你吃苦攒来的票，到柜台已经过期了。',
+    '🎭 你常说<b>"等我变得更好"</b>。但"更好的我"永远<b>晚到一站</b>。等你追上他，他又跑了。在这里、用这个版本的你，先喝一口。',
+  ];
+  const box = $('#refuseFb');
+  box.classList.remove('hidden'); box.classList.add('animate-popin');
+  box.innerHTML = msgs[i];
+  setTimeout(()=>box.classList.remove('animate-popin'),500);
+  confettiBurst(15);
+}
+
+/* now detect */
+function detectNow(){
+  const items = [
+    '🪑 你<b>正坐着</b> — 椅子在替你挡地心引力。',
+    '💧 你<b>没渴死</b> — 喝一口水，确认这件事。',
+    '📱 你<b>能看清这段字</b> — 视力是免费的。',
+    '🫁 你<b>正在呼吸</b> — 接下来这口气是免费的福利。',
+    '🧠 你<b>能"想"这件事</b> — 没失眠没昏迷，已是上等。',
+    '☕ 你<b>能选择不立刻干活</b> — 这 30 秒是你的。',
+  ];
+  const pick = items.sort(()=>Math.random()-0.5).slice(0,3);
+  const box = $('#nowOut');
+  box.classList.remove('hidden'); box.classList.remove('animate-popin'); void box.offsetWidth; box.classList.add('animate-popin');
+  box.innerHTML = '<b>📡 检测到 3 杯现冲幸福：</b><br/>' + pick.map(p=>'• '+p).join('<br/>') + '<div class="text-xs opacity-60 mt-2">⚠️ 这不是矫情。是阿德勒派的硬核练习：把"理所当然"重新看成"恩赐"。</div>';
+  confettiBurst(20);
+}
+
+/* order */
+let pickedDrinks = [];
+function renderPick(){
+  $('#orderPick').innerHTML = DRINKS.map((d,i)=>`
+    <button class="choice btn-pop p-3 rounded-xl text-sm font-bold ${pickedDrinks.includes(i)?'bg-cocoa text-white':'bg-white dark:bg-white/10'}"
+      onclick="togglePick(${i})">${d.icon} ${d.n}</button>`).join('');
+}
+function togglePick(i){
+  const idx = pickedDrinks.indexOf(i);
+  if(idx>=0) pickedDrinks.splice(idx,1);
+  else if(pickedDrinks.length<3) pickedDrinks.push(i);
+  renderPick();
+}
+renderPick();
+function genOrder(){
+  if(pickedDrinks.length===0){ const op=$('#orderPick'); op.classList.add('shake'); setTimeout(()=>op.classList.remove('shake'),400); return; }
+  const id = '#' + Math.floor(Math.random()*9000+1000);
+  const now = new Date().toLocaleString('zh-CN',{hour12:false});
+  const items = pickedDrinks.map(i=>DRINKS[i]);
+  const html = `
+    <div class="receipt">
+      <div class="text-center" style="font-size:1.8rem">☕ Happiness Café</div>
+      <div class="text-center text-sm opacity-70">岸见一郎 主理 · 阿德勒派</div>
+      <hr class="my-2 border-dashed border-current opacity-30"/>
+      <div class="flex justify-between text-sm"><span>订单号 ${id}</span><span>${now}</span></div>
+      <hr class="my-2 border-dashed border-current opacity-30"/>
+      <ul class="space-y-2">
+        ${items.map(d=>`<li><div style="font-size:1.4rem">${d.icon} ${d.n}</div><div class="text-xs opacity-70">↳ ${d.use}</div></li>`).join('')}
+      </ul>
+      <hr class="my-2 border-dashed border-current opacity-30"/>
+      <div class="text-center" style="font-size:1.6rem">合计：勇气 × ${items.length}</div>
+      <div class="text-center text-sm opacity-70 mt-1">请于本周喝完，过期不候。</div>
+    </div>`;
+  const out = $('#orderOut');
+  out.classList.remove('hidden'); out.classList.remove('animate-popin'); void out.offsetWidth; out.classList.add('animate-popin');
+  out.innerHTML = html;
+  confettiBurst(40);
+}
+
+/* quiz */
+let qi=0,score=0;
+function renderQuiz(){
+  if(qi>=QUIZ.length) return finishQuiz();
+  $('#qIdx').textContent = qi+1;
+  $('#ringFg').setAttribute('stroke-dashoffset', 175.9*(1-qi/QUIZ.length));
+  const Q=QUIZ[qi];
+  $('#quiz').innerHTML = `
+    <div class="font-fun text-lg md:text-xl mb-3">${Q.q}</div>
+    <div class="grid gap-3">
+      ${Q.options.map((o,oi)=>`<button class="choice text-left p-3 rounded-xl bg-white/70 dark:bg-white/5 border border-black/10 dark:border-white/10 hover:bg-honey/30" onclick="qAns(${oi})">${String.fromCharCode(65+oi)}. ${o.t}</button>`).join('')}
+    </div>
+    <div id="qFb" class="hidden mt-4 rounded-xl p-3 bg-honey/30 text-sm"></div>`;
+}
+function qAns(i){
+  const o=QUIZ[qi].options[i]; score+=o.s;
+  const fb=$('#qFb'); fb.classList.remove('hidden'); fb.innerHTML=`<b>${o.s===3?'☕ 满杯':o.s===2?'🥛 半温':'🥶 凉了'}：</b> ${o.fb}`;
+  fb.classList.add('animate-popin');
+  $$('#quiz button').forEach(b=>b.disabled=true);
+  setTimeout(()=>{qi++;renderQuiz();},1500);
+}
+function finishQuiz(){
+  $('#quiz').classList.add('hidden');$('#quizResult').classList.remove('hidden');
+  let title='冷咖啡型',emoji='🥶',desc='送到嘴边也没敢喝。挑一杯小的，今天端一次。';
+  if(score>=13){title='现冲玩家';emoji='☕';desc='你已经能现冲现喝。继续每天点一杯。';}
+  else if(score>=10){title='温咖啡型';emoji='🌻';desc='偶尔放凉，但大体能接住。';}
+  else if(score>=7){title='偶尔抿一口';emoji='🍵';desc='方向对，量太小。'}
+  $('#rankEmoji').textContent=emoji;$('#rankTitle').textContent=title;
+  $('#rankDesc').textContent=`得分 ${score}/15 · ${desc}`;
+  $('#ringFg').setAttribute('stroke-dashoffset',0);
+  confettiBurst(40);
+}
+function restartQuiz(){qi=0;score=0;$('#quiz').classList.remove('hidden');$('#quizResult').classList.add('hidden');renderQuiz();}
+renderQuiz();
+
+/* jokes */
+function randomJoke(id){
+  const arr=JOKES[id];if(!arr) return;
+  const box=document.getElementById(id);
+  box.classList.remove('hidden');box.classList.remove('animate-popin');void box.offsetWidth;box.classList.add('animate-popin');
+  box.innerHTML='🤡 '+arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* confetti */
+function confettiBurst(n=30){
+  const colors=['#caa472','#9fc29a','#ffb89f','#c79ec9','#ffd17a','#8a5a3b'];
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${50+(Math.random()-0.5)*30}%;top:${20+Math.random()*40}%;width:10px;height:10px;background:${colors[i%6]};z-index:80;border-radius:2px;pointer-events:none;transition:transform 1.2s ease,opacity 1.2s ease;transform:translate(0,0) rotate(0deg);`;
+    document.body.appendChild(d);
+    requestAnimationFrame(()=>{const x=(Math.random()-0.5)*600,y=200+Math.random()*400,r=Math.random()*720;d.style.transform=`translate(${x}px,${y}px) rotate(${r}deg)`;d.style.opacity=0;});
+    setTimeout(()=>d.remove(),1300);
+  }
+}
+
+/* dark/menu/scroll */
+$('#darkBtn').onclick=()=>{document.documentElement.classList.toggle('dark');localStorage.setItem('hp-dark',document.documentElement.classList.contains('dark')?'1':'0');};
+if(localStorage.getItem('hp-dark')==='1') document.documentElement.classList.add('dark');
+function toggleMenu(open){$('#mobileMenu').classList.toggle('hidden',!open);}
+$('#menuBtn').onclick=()=>toggleMenu(true);
+
+const sections=['overview','refuse','signature','cake','ordinary','now','order','test'];
+function highlight(){
+  let cur=sections[0];
+  for(const id of sections){const el=document.getElementById(id);if(el && el.getBoundingClientRect().top-120<=0) cur=id;}
+  $$('.nav-link').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+}
+window.addEventListener('scroll',highlight); highlight();
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.15});
+$$('.reveal').forEach(el=>io.observe(el));
+
+/* easter */
+let eg=0;
+function easterEgg(){
+  eg++;
+  const msgs=[
+    '🥚 冷知识①：本书是岸见一郎"勇气"系列里最"行动派"的一本——告诉你具体每天怎么"接住"。',
+    '🥚 冷知识②：阿德勒派认为"幸福"是名词，但"幸福着"才是动词。',
+    '🥚 冷知识③：日本读者最爱引用的金句："不为变得幸福而活，<b>而是为了让活着这件事变得幸福</b>。"',
+    '🥚 冷知识④：你已经在这家咖啡馆停留了一会儿——这本身就是一杯现冲咖啡。',
+    '🎉 你点了 5 次！送你一杯虚拟咖啡 ☕✨',
+  ];
+  showToast(msgs[Math.min(eg-1,msgs.length-1)]);
+  confettiBurst(15);
+}
+function showToast(html){
+  const t=document.createElement('div');
+  t.className='fixed left-1/2 -translate-x-1/2 bottom-20 bg-ink text-cream px-5 py-3 rounded-2xl shadow-pop z-[70] max-w-[90%] text-sm animate-popin';
+  t.innerHTML=html; document.body.appendChild(t);
+  setTimeout(()=>{t.style.transition='all .5s';t.style.opacity=0;t.style.transform='translateX(-50%) translateY(20px)';},3500);
+  setTimeout(()=>t.remove(),4200);
+}
+let buf='';
+document.addEventListener('keydown',e=>{
+  buf=(buf+e.key.toLowerCase()).slice(-4);
+  if(buf==='cafe'){showToast('☕ 解锁"店长模式"：所有按钮抖动 5 秒！');document.querySelectorAll('.btn-pop').forEach(b=>b.classList.add('animate-wiggle'));setTimeout(()=>document.querySelectorAll('.btn-pop').forEach(b=>b.classList.remove('animate-wiggle')),5000);}
+});
+</script>
+</body>
+</html>
